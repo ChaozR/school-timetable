@@ -158,7 +158,7 @@ export default function Step3_WeeklyPattern() {
         </ul>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-sm">
+      <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full border-collapse">
           <thead>
             <tr>
@@ -270,7 +270,7 @@ export default function Step3_WeeklyPattern() {
         ref={dialogRef}
         aria-labelledby="class-select-dialog-title"
         onClose={() => setSelectedCell(null)}
-        className="p-0 rounded-2xl shadow-xl border border-slate-200 w-full max-w-md bg-white"
+        className="p-0 rounded-2xl shadow-xl border border-slate-200 w-[calc(100%-2rem)] max-w-md bg-white"
         {...({ closedby: 'any' } as Record<string, string>)}
       >
         {selectedCell && (
@@ -319,7 +319,7 @@ export default function Step3_WeeklyPattern() {
                 type="submit"
                 className="btn-primary px-5"
               >
-                완료
+                닫기
               </button>
             </form>
           </div>

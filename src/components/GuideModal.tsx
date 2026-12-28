@@ -63,12 +63,10 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
     >
       {isOpen && (
         <div className="p-4 sm:p-6">
-          <div className="flex items-start justify-between gap-4 mb-4">
-            <div>
-              <h1 id="guide-modal-title" className="text-lg sm:text-xl font-bold text-slate-900">
-                사용법 가이드 영상
-              </h1>
-            </div>
+          <div className="flex items-center justify-between gap-4 mb-4">
+            <h1 id="guide-modal-title" className="text-lg sm:text-xl font-bold text-slate-900">
+              사용법 가이드 영상
+            </h1>
             <form method="dialog">
               <button
                 type="submit"
@@ -91,9 +89,8 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
             />
           </div>
 
-          <div className="mt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p className="text-xs text-slate-500">ESC 키를 누르거나 바깥 영역을 클릭하면 창이 닫힙니다.</p>
-            <form method="dialog" className="flex justify-end">
+          <div className="mt-4 flex justify-end">
+            <form method="dialog">
               <button type="submit" autoFocus className="btn-secondary px-5">
                 닫기
               </button>

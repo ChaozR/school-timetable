@@ -36,7 +36,6 @@ export default function Step1_BasicInfo() {
         };
       });
       setTimeTable(newTable);
-      toast.success('모든 교시의 종료 시간이 시작 시간 +40분으로 설정되었습니다.');
     } catch (error) {
       console.error(error);
       toast.error('시간 설정 중 오류가 발생했습니다. 시작 시간을 확인해주세요.');
@@ -88,7 +87,7 @@ export default function Step1_BasicInfo() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="hidden sm:grid sm:grid-cols-12 gap-4 px-5 py-3 bg-slate-100/80 border-b border-slate-200 text-xs font-semibold text-slate-600">
             <div className="col-span-2">교시</div>
             <div className="col-span-4">시작 시간</div>
@@ -150,7 +149,7 @@ export default function Step1_BasicInfo() {
           </div>
         </div>
         <p className="mt-2.5 text-sm text-slate-500">
-          ※ 종료 시간 일괄 수정: 각 교시의 시작 시간을 기준으로 40분 후를 종료 시간으로 자동 설정합니다.
+          <strong className="font-medium text-slate-600">종료 시간 일괄 수정</strong>은 각 교시의 시작 시간을 기준으로 40분 뒤를 종료 시간으로 자동 설정합니다.
         </p>
       </div>
     </div>

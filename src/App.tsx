@@ -12,17 +12,14 @@ function App() {
       <Toaster position="top-center" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <header className="text-center mb-8 sm:mb-10">
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight break-keep [text-wrap:balance] mb-2">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight break-keep [text-wrap:balance]">
             바둑 창체 수업 시간표 생성기
           </h1>
-          <p className="text-base sm:text-lg text-slate-600 break-keep">
-            학교 시간표를 쉽게 생성하고 관리할 수 있습니다.
-          </p>
           <div className="mt-4 flex justify-center">
             <button
               type="button"
               onClick={() => setIsGuideOpen(true)}
-              className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white text-slate-800 border border-primary/25 shadow-sm hover:bg-primary-soft/70 hover:border-primary/40 hover:text-primary active:scale-[0.98] transition-all duration-150 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-slate-800 border border-slate-300 shadow-sm hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 active:scale-[0.98] transition-all duration-150 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
             >
               <span
                 className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-white shrink-0"

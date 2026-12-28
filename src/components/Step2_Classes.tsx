@@ -71,7 +71,6 @@ export default function Step2_Classes() {
     }
 
     if (addedCount > 0) {
-      toast.success(`${addedCount}개 학급이 일괄 추가되었습니다.`);
       setGrade('');
       setClassNum('');
     } else {
@@ -129,7 +128,7 @@ export default function Step2_Classes() {
           </div>
         </form>
         <p className="mt-2.5 text-sm text-slate-500">
-          ※ 일괄 추가 예시: 학년 '1', 반 '5' 입력 후 [일괄 추가] 클릭 시 1-1반부터 1-5반까지 한 번에 등록됩니다.
+          일괄 추가 예시: 학년 1, 반 5를 입력하고 <strong className="font-medium text-slate-600">일괄 추가</strong>를 누르면 1-1반부터 1-5반까지 한 번에 등록됩니다.
         </p>
       </div>
 

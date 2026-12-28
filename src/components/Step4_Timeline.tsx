@@ -24,7 +24,6 @@ export default function Step4_Timeline() {
         startDate: globalStartDate
       });
     });
-    toast.success('모든 학급의 시작일이 일괄 적용되었습니다.');
   };
 
   const handleBatchTotalSessions = () => {
@@ -39,7 +38,6 @@ export default function Step4_Timeline() {
         totalSessions: globalTotalSessions
       });
     });
-    toast.success('모든 학급의 총 수업 시수가 일괄 적용되었습니다.');
   };
 
   const toggleHoliday = (date: Date) => {
@@ -58,7 +56,12 @@ export default function Step4_Timeline() {
   const startDay = getDay(startOfMonth(currentMonth)); // 0 = Sun
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-slate-900 tracking-tight [text-wrap:balance]">수업 일정</h2>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
       {/* Calendar Section */}
       <div className="lg:col-span-1">
         <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center">
@@ -66,7 +69,7 @@ export default function Step4_Timeline() {
           휴강일 설정 (선택사항)
         </h3>
 
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="flex items-center justify-between p-4 border-b border-slate-200 bg-slate-50">
             <button
               type="button"
@@ -124,58 +127,65 @@ export default function Step4_Timeline() {
 
       {/* Class Settings Section */}
       <div className="lg:col-span-2">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-          <h3 className="text-lg font-bold text-slate-900">학급별 수업 일정 설정</h3>
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* 시작일 일괄 적용 */}
-            <div className="flex items-center space-x-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
-              <label htmlFor="batch-start-date" className="text-xs font-semibold text-slate-600 pl-1.5">시작일 일괄:</label>
-              <input
-                id="batch-start-date"
-                type="date"
-                value={globalStartDate}
-                onChange={(e) => setGlobalStartDate(e.target.value)}
-                className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
-              />
-              <button
-                type="button"
-                onClick={handleBatchStartDate}
-                className="btn-secondary px-3 py-1.5 text-xs"
-              >
-                적용
-              </button>
-            </div>
+        <h3 className="text-lg font-bold text-slate-900 mb-3">학급별 수업 일정 설정</h3>
 
-            {/* 총 수업 시수 일괄 적용 */}
-            <div className="flex items-center space-x-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
-              <label htmlFor="batch-total-sessions" className="text-xs font-semibold text-slate-600 pl-1.5">시수 일괄:</label>
-              <input
-                id="batch-total-sessions"
-                type="number"
-                inputMode="numeric"
-                value={globalTotalSessions || ''}
-                onChange={(e) => {
-                  const val = parseInt(e.target.value, 10);
-                  setGlobalTotalSessions(Number.isNaN(val) ? 0 : val);
-                }}
-                onBlur={() => {
-                  if (globalTotalSessions < 1) setGlobalTotalSessions(1);
-                }}
-                className="w-16 px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
-                min="1"
-              />
-              <button
-                type="button"
-                onClick={handleBatchTotalSessions}
-                className="btn-secondary px-3 py-1.5 text-xs"
-              >
-                적용
-              </button>
-            </div>
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2.5 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+          {/* 시작일 전체 적용 */}
+          <div className="flex items-center gap-2">
+            <label htmlFor="batch-start-date" className="text-xs font-semibold text-slate-600 whitespace-nowrap">
+              시작일
+            </label>
+            <input
+              id="batch-start-date"
+              type="date"
+              value={globalStartDate}
+              onChange={(e) => setGlobalStartDate(e.target.value)}
+              className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
+            />
+            <button
+              type="button"
+              onClick={handleBatchStartDate}
+              aria-label="시작일 전체 학급에 적용"
+              className="btn-secondary px-3 py-1.5 text-xs whitespace-nowrap"
+            >
+              전체 적용
+            </button>
+          </div>
+
+          <div className="hidden sm:block w-px h-5 bg-slate-200" aria-hidden="true" />
+
+          {/* 총 시수 전체 적용 */}
+          <div className="flex items-center gap-2">
+            <label htmlFor="batch-total-sessions" className="text-xs font-semibold text-slate-600 whitespace-nowrap">
+              총 시수
+            </label>
+            <input
+              id="batch-total-sessions"
+              type="number"
+              inputMode="numeric"
+              value={globalTotalSessions || ''}
+              onChange={(e) => {
+                const val = parseInt(e.target.value, 10);
+                setGlobalTotalSessions(Number.isNaN(val) ? 0 : val);
+              }}
+              onBlur={() => {
+                if (globalTotalSessions < 1) setGlobalTotalSessions(1);
+              }}
+              className="w-16 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
+              min="1"
+            />
+            <button
+              type="button"
+              onClick={handleBatchTotalSessions}
+              aria-label="총 시수 전체 학급에 적용"
+              className="btn-secondary px-3 py-1.5 text-xs whitespace-nowrap"
+            >
+              전체 적용
+            </button>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-slate-100/80 border-b border-slate-200">
@@ -248,6 +258,7 @@ export default function Step4_Timeline() {
             <li>수업과 휴강일이 겹치는 경우, 수업은 다음 주로 미루어집니다.</li>
           </ul>
         </div>
+      </div>
       </div>
     </div>
   );

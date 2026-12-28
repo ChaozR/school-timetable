@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSchedulerStore } from "../store/useSchedulerStore";
 import { generateSchedule } from "../utils/scheduler";
-import { Image as ImageIcon, Calendar, LayoutGrid, Loader2, FolderArchive } from "lucide-react";
+import { Image as ImageIcon, Calendar, LayoutGrid, Loader2, FolderArchive, X } from "lucide-react";
 import {
   startOfMonth,
   endOfMonth,
@@ -55,13 +55,15 @@ export default function Step5_Result() {
   const [isExportingZip, setIsExportingZip] = useState(false);
 
   // 추가 정보 모달 입력 상태
-  const [hasPreviousExperience, setHasPreviousExperience] = useState(false);
-  const [hasFixedClassroom, setHasFixedClassroom] = useState(false);
+  const [hasPreviousExperience, setHasPreviousExperience] = useState<boolean | null>(null);
+  const [hasFixedClassroom, setHasFixedClassroom] = useState<boolean | null>(null);
   const [needsNewGoBoards, setNeedsNewGoBoards] = useState(false);
   const [requestedBoardCount, setRequestedBoardCount] = useState("");
   const [maxClassStudents, setMaxClassStudents] = useState("");
   const [totalExpectedStudents, setTotalExpectedStudents] = useState("");
   const [additionalNotes, setAdditionalNotes] = useState("");
+  const [showInlineSchoolInput, setShowInlineSchoolInput] = useState(false);
+  const [exportFormError, setExportFormError] = useState<string | null>(null);
 
   useEffect(() => {
     const dialog = exportDialogRef.current;
@@ -245,6 +247,8 @@ export default function Step5_Result() {
   };
 
   const buildApplicationDetails = (): ApplicationDetails => {
+    const prevExp = hasPreviousExperience === true;
+    const fixedRoom = hasFixedClassroom === true;
     const parsedRequested = requestedBoardCount.trim() ? Number(requestedBoardCount) : null;
     const parsedMaxClass = maxClassStudents.trim() ? Number(maxClassStudents) : null;
     const parsedTotalStudents = totalExpectedStudents.trim() ? Number(totalExpectedStudents) : null;
@@ -252,14 +256,14 @@ export default function Step5_Result() {
     let boardSupportNote = "";
     let requestedBoardSets: number | null = null;
 
-    if (hasPreviousExperience) {
+    if (prevExp) {
       if (needsNewGoBoards && parsedRequested) {
         requestedBoardSets = parsedRequested;
         boardSupportNote = `기존 참여 학교 - 바둑판 ${parsedRequested}세트 신규 요청`;
       } else {
         boardSupportNote = "기존 참여 학교 - 기존 보유 바둑판 활용 (신규 요청 없음)";
       }
-    } else if (hasFixedClassroom && parsedMaxClass) {
+    } else if (fixedRoom && parsedMaxClass) {
       requestedBoardSets = Math.ceil(parsedMaxClass / 2);
       boardSupportNote = `신규 학교(고정 교실 있음) - 최대 학급 인원 ${parsedMaxClass}명 기준 약 ${requestedBoardSets}세트 지원 대상 (2인 1세트)`;
     } else {
@@ -269,12 +273,12 @@ export default function Step5_Result() {
     }
 
     return {
-      hasPreviousExperience,
-      hasFixedClassroom,
-      needsNewGoBoards: hasPreviousExperience ? needsNewGoBoards : false,
+      hasPreviousExperience: prevExp,
+      hasFixedClassroom: fixedRoom,
+      needsNewGoBoards: prevExp ? needsNewGoBoards : false,
       requestedBoardSets,
-      maxClassStudents: !hasPreviousExperience && hasFixedClassroom ? parsedMaxClass : null,
-      totalExpectedStudents: !hasPreviousExperience && !hasFixedClassroom ? parsedTotalStudents : null,
+      maxClassStudents: !prevExp && fixedRoom ? parsedMaxClass : null,
+      totalExpectedStudents: !prevExp && !fixedRoom ? parsedTotalStudents : null,
       boardSupportNote,
       additionalNotes: additionalNotes.trim(),
     };
@@ -426,6 +430,8 @@ export default function Step5_Result() {
     if (viewMode !== "grid") {
       setViewMode("grid");
     }
+    setShowInlineSchoolInput(!store.schoolInfo.name.trim());
+    setExportFormError(null);
     setIsExportModalOpen(true);
   };
 
@@ -433,11 +439,22 @@ export default function Step5_Result() {
     e.preventDefault();
     if (isExportingZip) return;
 
-    // 폼 입력 유효성 검사
+    setExportFormError(null);
+
+    if (hasPreviousExperience === null) {
+      setExportFormError("기존 바둑 창체 사업 참여 여부를 선택해주세요.");
+      return;
+    }
+
+    if (hasFixedClassroom === null) {
+      setExportFormError("고정 교실 진행 가능 여부를 선택해주세요.");
+      return;
+    }
+
     if (hasPreviousExperience && needsNewGoBoards) {
       const count = Number(requestedBoardCount);
       if (!requestedBoardCount.trim() || !Number.isInteger(count) || count < 1) {
-        toast.error("필요한 바둑판 수량을 1 이상의 정수로 입력해주세요.");
+        setExportFormError("추가 필요한 바둑판 수량을 1 이상의 정수로 입력해주세요.");
         return;
       }
     }
@@ -445,7 +462,7 @@ export default function Step5_Result() {
     if (!hasPreviousExperience && hasFixedClassroom) {
       const students = Number(maxClassStudents);
       if (!maxClassStudents.trim() || !Number.isInteger(students) || students < 1) {
-        toast.error("가장 인원이 많은 학급의 학생 수를 1 이상의 정수로 입력해주세요.");
+        setExportFormError("가장 인원이 많은 학급의 학생 수를 1 이상의 정수로 입력해주세요.");
         return;
       }
     }
@@ -453,7 +470,7 @@ export default function Step5_Result() {
     if (!hasPreviousExperience && !hasFixedClassroom && totalExpectedStudents.trim() !== "") {
       const total = Number(totalExpectedStudents);
       if (!Number.isInteger(total) || total < 1) {
-        toast.error("예상 학생 수는 1 이상의 정수로 입력해주세요.");
+        setExportFormError("참고용 예상 참여 학생 수는 1 이상의 정수로 입력해주세요.");
         return;
       }
     }
@@ -483,10 +500,10 @@ export default function Step5_Result() {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
       setIsExportModalOpen(false);
-      toast.success("제출용 압축 파일(.zip)이 저장되었습니다.");
+      toast.success("저장되었습니다. 내려받은 .zip 파일을 신청서에 안내된 메일로 보내주세요.", { duration: 5000 });
     } catch (error) {
       console.error("ZIP export failed:", error);
-      toast.error("압축 파일 생성 중 오류가 발생했습니다.");
+      setExportFormError("압축 파일 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
     } finally {
       setIsExportingZip(false);
     }
@@ -562,15 +579,15 @@ export default function Step5_Result() {
 
       <div className="tip-box">
         <p className="font-semibold text-slate-900">
-          [제출용 파일 저장 (.zip)] 버튼으로 다운받은 압축 파일을 신청서에 있는 메일로 보내주세요.
+          <strong className="font-semibold text-slate-900">제출용 파일 저장 (.zip)</strong>으로 내려받은 압축 파일을 신청서에 안내된 메일로 보내주세요.
         </p>
         <p className="text-slate-600 mt-0.5">
-          ※ '달력형' 보기는 학교 담당 선생님 참고용 기능입니다. (개인 보관이 필요하면 '이미지로 저장'을 이용해 주세요.)
+          달력형 보기는 학교 담당 선생님 참고용이며, 개인 보관이 필요하면 이미지로 저장을 이용해 주세요.
         </p>
       </div>
 
       <div
-        className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col max-h-[80vh]"
+        className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col max-h-[80vh]"
         ref={scheduleRef}
       >
         <div className="p-5 sm:p-6 border-b border-slate-200 bg-slate-50 flex-shrink-0">
@@ -760,121 +777,212 @@ export default function Step5_Result() {
         {...({ closedby: "any" } as Record<string, string>)}
       >
         {isExportModalOpen && (
-          <form onSubmit={handleExportZipSubmit} className="p-6 space-y-5">
-            <div>
-              <h1 id="export-modal-title" className="text-xl font-bold text-slate-900">
+          <form onSubmit={handleExportZipSubmit} noValidate className="p-5 sm:p-6 space-y-6">
+            <div className="flex items-center justify-between gap-4">
+              <h1 id="export-modal-title" className="text-lg sm:text-xl font-bold text-slate-900">
                 제출용 파일 저장
               </h1>
-              <p className="text-sm text-slate-500 mt-1">
-                시간표 요약 내용을 확인하고 추가 정보를 기입한 뒤 압축 파일을 저장 및 제출해주세요.
-              </p>
+              <button
+                type="button"
+                onClick={() => setIsExportModalOpen(false)}
+                disabled={isExportingZip}
+                aria-label="닫기"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-50"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
             </div>
 
-            {/* 제출 내용 요약본 */}
-            <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm space-y-1.5">
-              <div className="font-semibold text-slate-900 mb-2">제출 내용 요약</div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-700 tabular-nums">
-                <div>
-                  <span className="text-slate-500">학교명:</span>{" "}
-                  <span className="font-medium text-slate-900">{scheduleSummary.schoolName || "미입력"}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500">대상 학년:</span>{" "}
-                  <span className="font-medium text-slate-900">{scheduleSummary.targetGrades.join(", ") || "-"}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500">학급 수:</span>{" "}
-                  <span className="font-medium text-slate-900">{scheduleSummary.totalClasses}개 반</span>
-                </div>
-                <div>
-                  <span className="text-slate-500">총 차시:</span>{" "}
-                  <span className="font-medium text-slate-900">{scheduleSummary.totalSessionsSum}차시</span>
-                </div>
-                <div className="col-span-2">
-                  <span className="text-slate-500">수업 기간:</span>{" "}
-                  <span className="font-medium text-slate-900">
-                    {scheduleSummary.overallStartDate || "-"} ~ {scheduleSummary.overallEndDate || "-"}
-                  </span>
-                </div>
-                <div className="col-span-2">
-                  <span className="text-slate-500">주간 수업:</span>{" "}
-                  <span className="font-medium text-slate-900">
-                    {Object.entries(scheduleSummary.weeklySchedulePattern)
-                      .map(([day, periods]) => `${day}(${periods.join(",")}교시)`)
-                      .join(" · ") || "-"}
-                  </span>
+            {/* 1. 제출 내용 확인 */}
+            <section className="space-y-2.5">
+              <h2 className="text-sm font-bold text-slate-900">1. 제출 내용 확인</h2>
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm space-y-3">
+                {showInlineSchoolInput && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-2">
+                    <label
+                      htmlFor="modal-school-name"
+                      className="block text-xs font-semibold text-amber-900"
+                    >
+                      학교 이름이 비어 있습니다. 저장 파일명에 반영되도록 입력해주세요.
+                    </label>
+                    <input
+                      id="modal-school-name"
+                      type="text"
+                      value={store.schoolInfo.name}
+                      onChange={(e) => store.setSchoolName(e.target.value)}
+                      placeholder="예: 한국초등학교"
+                      className="input-base w-full py-1.5"
+                    />
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-slate-700 tabular-nums">
+                  <div>
+                    <span className="text-slate-500">학교명:</span>{" "}
+                    <span className="font-medium text-slate-900">{scheduleSummary.schoolName || "미입력"}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">대상 학년:</span>{" "}
+                    <span className="font-medium text-slate-900">{scheduleSummary.targetGrades.join(", ") || "-"}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">학급 수:</span>{" "}
+                    <span className="font-medium text-slate-900">{scheduleSummary.totalClasses}개 반</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">총 차시:</span>{" "}
+                    <span className="font-medium text-slate-900">{scheduleSummary.totalSessionsSum}차시</span>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-slate-500">수업 기간:</span>{" "}
+                    <span className="font-medium text-slate-900">
+                      {scheduleSummary.overallStartDate || "-"} ~ {scheduleSummary.overallEndDate || "-"}
+                    </span>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-slate-500">주간 수업:</span>{" "}
+                    <span className="font-medium text-slate-900">
+                      {Object.entries(scheduleSummary.weeklySchedulePattern)
+                        .map(([day, periods]) => `${day}(${periods.join(",")}교시)`)
+                        .join(" · ") || "-"}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
+            </section>
 
-            {/* 체크박스 및 조건부 바둑판 입력 */}
-            <div className="space-y-3">
-              <label
-                htmlFor="chk-previous-experience"
-                className="flex items-start gap-2.5 cursor-pointer select-none"
-              >
-                <input
-                  id="chk-previous-experience"
-                  type="checkbox"
-                  checked={hasPreviousExperience}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setHasPreviousExperience(checked);
-                    if (!checked) {
+            {/* 2. 바둑판 지원 확인 */}
+            <section className="space-y-4">
+              <h2 className="text-sm font-bold text-slate-900">
+                2. 바둑판 지원 확인 <span className="text-red-600">*</span>
+              </h2>
+
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-slate-800">
+                  기존에 바둑 창체 사업에 참여한 적이 있나요?
+                </p>
+                <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="기존 사업 참여 여부">
+                  <button
+                    type="button"
+                    aria-pressed={hasPreviousExperience === false}
+                    onClick={() => {
+                      setHasPreviousExperience(false);
                       setNeedsNewGoBoards(false);
                       setRequestedBoardCount("");
-                    } else {
+                      setExportFormError(null);
+                    }}
+                    className={`px-3.5 py-2.5 rounded-xl border text-sm font-semibold text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                      hasPreviousExperience === false
+                        ? "border-primary bg-primary-soft/70 text-primary"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                    }`}
+                  >
+                    처음 참여 (신규)
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={hasPreviousExperience === true}
+                    onClick={() => {
+                      setHasPreviousExperience(true);
                       setMaxClassStudents("");
                       setTotalExpectedStudents("");
-                    }
-                  }}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
-                />
-                <span className="text-sm font-medium text-slate-800">
-                  이미 바둑 수업을 받아본 학교입니다 (기존 사업 참여 학교)
-                </span>
-              </label>
-
-              <label
-                htmlFor="chk-fixed-classroom"
-                className="flex items-start gap-2.5 cursor-pointer select-none"
-              >
-                <input
-                  id="chk-fixed-classroom"
-                  type="checkbox"
-                  checked={hasFixedClassroom}
-                  onChange={(e) => setHasFixedClassroom(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
-                />
-                <span className="text-sm font-medium text-slate-800">
-                  바둑 수업을 고정 교실에서 진행할 수 있습니다 (바둑판 거치 사용 가능)
-                </span>
-              </label>
-
-              {hasPreviousExperience ? (
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-                  <label
-                    htmlFor="chk-needs-boards"
-                    className="flex items-start gap-2.5 cursor-pointer select-none"
+                      setExportFormError(null);
+                    }}
+                    className={`px-3.5 py-2.5 rounded-xl border text-sm font-semibold text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                      hasPreviousExperience === true
+                        ? "border-primary bg-primary-soft/70 text-primary"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                    }`}
                   >
-                    <input
-                      id="chk-needs-boards"
-                      type="checkbox"
-                      checked={needsNewGoBoards}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setNeedsNewGoBoards(checked);
-                        if (!checked) setRequestedBoardCount("");
+                    기존 참여 학교
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-slate-800">
+                  고정 교실에서 수업을 진행할 수 있나요?
+                </p>
+                <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="고정 교실 진행 가능 여부">
+                  <button
+                    type="button"
+                    aria-pressed={hasFixedClassroom === true}
+                    onClick={() => {
+                      setHasFixedClassroom(true);
+                      setTotalExpectedStudents("");
+                      setExportFormError(null);
+                    }}
+                    className={`px-3.5 py-2.5 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                      hasFixedClassroom === true
+                        ? "border-primary bg-primary-soft/70 text-primary"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                    }`}
+                  >
+                    <div className="text-sm font-semibold">고정 교실 가능</div>
+                    <div className="text-xs opacity-80 mt-0.5">바둑판 거치 사용 가능</div>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={hasFixedClassroom === false}
+                    onClick={() => {
+                      setHasFixedClassroom(false);
+                      setMaxClassStudents("");
+                      setExportFormError(null);
+                    }}
+                    className={`px-3.5 py-2.5 rounded-xl border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                      hasFixedClassroom === false
+                        ? "border-primary bg-primary-soft/70 text-primary"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                    }`}
+                  >
+                    <div className="text-sm font-semibold">이동 수업</div>
+                    <div className="text-xs opacity-80 mt-0.5">고정 교실 없음</div>
+                  </button>
+                </div>
+              </div>
+
+              {/* 선택에 따른 조건부 바둑판 입력 */}
+              {hasPreviousExperience === true && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                  <p className="text-xs font-semibold text-slate-700">
+                    학생 바둑판을 추가로 지원받아야 하나요?
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="바둑판 추가 지원 필요 여부">
+                    <button
+                      type="button"
+                      aria-pressed={!needsNewGoBoards}
+                      onClick={() => {
+                        setNeedsNewGoBoards(false);
+                        setRequestedBoardCount("");
+                        setExportFormError(null);
                       }}
-                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
-                    />
-                    <span className="text-sm font-medium text-slate-800">
-                      학생 바둑판을 추가로 받아야 합니다
-                    </span>
-                  </label>
+                      className={`px-3 py-2 rounded-lg border text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                        !needsNewGoBoards
+                          ? "border-primary bg-white text-primary"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                      }`}
+                    >
+                      기존 보유분 사용
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={needsNewGoBoards}
+                      onClick={() => {
+                        setNeedsNewGoBoards(true);
+                        setExportFormError(null);
+                      }}
+                      className={`px-3 py-2 rounded-lg border text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                        needsNewGoBoards
+                          ? "border-primary bg-white text-primary"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                      }`}
+                    >
+                      추가 지원 필요
+                    </button>
+                  </div>
 
                   {needsNewGoBoards && (
-                    <div className="pl-6 space-y-2">
+                    <div className="space-y-2 pt-1">
                       <div>
                         <label
                           htmlFor="input-requested-boards"
@@ -887,23 +995,27 @@ export default function Step5_Result() {
                           type="number"
                           inputMode="numeric"
                           min="1"
-                          required
                           value={requestedBoardCount}
-                          onChange={(e) => setRequestedBoardCount(e.target.value)}
+                          onChange={(e) => {
+                            setRequestedBoardCount(e.target.value);
+                            setExportFormError(null);
+                          }}
                           placeholder="예: 12"
                           className="input-base w-36 py-1.5 tabular-nums"
                         />
                       </div>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        ※ 2명이 한 세트 써야하며, 고정 교실에서 수업 진행하는 경우에는 인원이 제일 많은 학급을 기준으로 지원됩니다.
+                        2명이 한 세트를 사용하며, 고정 교실에서 수업을 진행하는 경우 인원이 가장 많은 학급 기준으로 지원됩니다.
                       </p>
                     </div>
                   )}
                 </div>
-              ) : hasFixedClassroom ? (
+              )}
+
+              {hasPreviousExperience === false && hasFixedClassroom === true && (
                 <div className="rounded-xl border border-primary/20 bg-primary-soft/50 p-4 space-y-2.5">
                   <p className="text-xs text-slate-700 leading-relaxed">
-                    <strong>신규 학교 (고정 교실 있음):</strong> 전체 학급 중 가장 인원이 많은 학급을 기준으로 인원 수를 2로 나누어 바둑판 세트가 지급됩니다.
+                    <strong>신규 학교 (고정 교실 가능):</strong> 전체 학급 중 인원이 가장 많은 학급의 학생 수를 2로 나누어 바둑판 세트가 지급됩니다.
                   </p>
                   <div>
                     <label
@@ -918,9 +1030,11 @@ export default function Step5_Result() {
                         type="number"
                         inputMode="numeric"
                         min="1"
-                        required
                         value={maxClassStudents}
-                        onChange={(e) => setMaxClassStudents(e.target.value)}
+                        onChange={(e) => {
+                          setMaxClassStudents(e.target.value);
+                          setExportFormError(null);
+                        }}
                         placeholder="예: 24"
                         className="input-base w-32 py-1.5 tabular-nums"
                       />
@@ -932,10 +1046,12 @@ export default function Step5_Result() {
                     </div>
                   </div>
                 </div>
-              ) : (
+              )}
+
+              {hasPreviousExperience === false && hasFixedClassroom === false && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-2.5">
                   <p className="text-xs text-slate-700 leading-relaxed">
-                    <strong>신규 학교 (고정 교실 없음):</strong> 바둑판 지원 수량은 <strong>협의 대상</strong>입니다. (학급이 많지 않으면 전체 인원 수 ÷ 2 기준으로 지급될 수 있습니다.)
+                    <strong>신규 학교 (이동 수업):</strong> 바둑판 지원 수량은 <strong>협의 대상</strong>입니다. 학급이 많지 않으면 전체 인원 수 ÷ 2 기준으로 지급될 수 있습니다.
                   </p>
                   <div>
                     <label
@@ -950,19 +1066,22 @@ export default function Step5_Result() {
                       inputMode="numeric"
                       min="1"
                       value={totalExpectedStudents}
-                      onChange={(e) => setTotalExpectedStudents(e.target.value)}
+                      onChange={(e) => {
+                        setTotalExpectedStudents(e.target.value);
+                        setExportFormError(null);
+                      }}
                       placeholder="예: 60"
                       className="input-base w-36 py-1.5 tabular-nums"
                     />
                   </div>
                 </div>
               )}
-            </div>
+            </section>
 
-            {/* 추가 멘트 */}
-            <div>
-              <label htmlFor="textarea-additional-notes" className="block text-sm font-medium text-slate-700 mb-1.5">
-                추가 전달 사항 (선택)
+            {/* 3. 추가 전달 사항 */}
+            <section>
+              <label htmlFor="textarea-additional-notes" className="block text-sm font-bold text-slate-900 mb-2">
+                3. 추가 전달 사항 <span className="font-normal text-slate-500">(선택)</span>
               </label>
               <textarea
                 id="textarea-additional-notes"
@@ -972,34 +1091,48 @@ export default function Step5_Result() {
                 placeholder="강사 매칭이나 수업 진행과 관련해 전달할 내용이 있다면 자유롭게 적어주세요."
                 className="input-base w-full resize-y"
               />
-            </div>
+            </section>
 
-            <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setIsExportModalOpen(false)}
-                disabled={isExportingZip}
-                className="btn-secondary px-4"
+            {exportFormError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700"
               >
-                취소
-              </button>
-              <button
-                type="submit"
-                disabled={isExportingZip}
-                className="btn-primary px-5"
-              >
-                {isExportingZip ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                    압축 파일 생성 중...
-                  </>
-                ) : (
-                  <>
-                    <FolderArchive className="w-4 h-4" aria-hidden="true" />
-                    압축 파일 저장 (.zip)
-                  </>
-                )}
-              </button>
+                {exportFormError}
+              </div>
+            )}
+
+            <div className="pt-3 border-t border-slate-200 space-y-3">
+              <p className="text-xs text-slate-500">
+                포함 파일: 시간표 이미지(.png) · 데이터(.json) · 신청 요약서(.txt)
+              </p>
+              <div className="flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsExportModalOpen(false)}
+                  disabled={isExportingZip}
+                  className="btn-secondary px-4"
+                >
+                  취소
+                </button>
+                <button
+                  type="submit"
+                  disabled={isExportingZip}
+                  className="btn-primary px-5"
+                >
+                  {isExportingZip ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      압축 파일 생성 중...
+                    </>
+                  ) : (
+                    <>
+                      <FolderArchive className="w-4 h-4" aria-hidden="true" />
+                      제출용 파일 저장 (.zip)
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </form>
         )}
